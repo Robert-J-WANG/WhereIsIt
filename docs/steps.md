@@ -289,3 +289,157 @@ git push -u origin feat/app-shell
 ✅ Pull Request 的 Quality 检查通过
 ✅ 已 squash merge 到 main，分支已删除
 ```
+
+---
+
+## Step 03 · 定义数据结构与假数据
+
+### 这一步做什么
+
+页面和路由已经可用，但结果页只能显示 URL 里的条码，没有商品和位置。后端要到前端完成后才开始，所以前端需要一份可靠的假数据，并且以后换成 API 时不用重写页面。
+
+这一步先确定需要哪些字段，再用 Zod 写成数据结构，编写虚构店铺和 20 个商品，最后提供 `getProduct(barcode)` 这样的数据函数。页面在后面的 Step 使用这些数据。
+
+### 1. 创建开发分支
+
+```bash
+git switch -c feat/mock-data
+```
+
+### 2. 确定需要的字段
+
+字段的标准是：页面要显示、地图要计算，或者更新时要保存。价格、库存和分类与「商品放在哪里」无关，所以不加。
+
+原来的设计把位置精确到第几个 bay。实际找商品时，只要知道大概在货架的哪一段，再对照照片里的相邻商品，就能快速找到，要求用户数 bay 反而会让更新变慢。因此位置改为四项：
+
+```text
+aisle       通道名称，数字或文字，例如 "3"、"Freezer"
+side        从入口往里走，左边或右边的货架
+horizontal  面对整排货架，左段、中段或右段
+vertical    上层、中层或下层
+```
+
+`side` 和 `horizontal` 都可能是 `left`，但含义不同：前者站在通道口判断是哪一排货架，后者面对货架判断是哪一段。
+
+通道名称来自店铺的列表，用户只能点选。这样不会出现 `Freezer` 和 `freezers` 两种写法，地图也知道每条通道画在哪里。
+
+每个商品只有一个正常货架位置。促销位是临时的，以后作为单独的功能处理。产品设计和技术规格先按这些决定更新，再编写代码。
+
+### 3. 用 Zod 定义数据结构
+
+TypeScript 类型只在编译时有效。以后数据来自 API，内容可能不符合预期，所以用 Zod 在运行时检查，并从 schema 推导类型，避免写两遍：
+
+```ts
+export const locationSchema = z.object({
+  aisle: z.string().min(1),
+  side: z.enum(["left", "right"]),
+  horizontal: z.enum(["left", "centre", "right"]),
+  vertical: z.enum(["top", "middle", "bottom"]),
+});
+
+export type Location = z.infer<typeof locationSchema>;
+```
+
+商品和位置记录分开保存。商品名称在哪家店都一样，位置只属于某一家店：
+
+```ts
+export const locationRecordSchema = z.object({
+  id: z.string().min(1),
+  storeId: z.string().min(1),
+  barcode: barcodeSchema,
+  location: locationSchema,
+  photoUrls: z.array(z.string().min(1)).max(3),
+  updatedBy: z.string().min(1),
+  updatedAt: z.iso.datetime(),
+});
+```
+
+更新位置时新增一条记录，不覆盖旧记录，这样出错时能查到原来的位置。照片属于位置记录，所以位置改变后，旧照片自然不再显示。
+
+条码用文本而不是数字保存，因为它可能以 0 开头，转成数字会丢失这个 0。
+
+### 4. 编写虚构店铺和商品
+
+假数据需要覆盖页面会遇到的情况：
+
+```text
+有当前位置              大多数商品
+搬过位置，有两条记录      Tomato paste
+有商品，但没有位置        Lemon tea
+没有品牌和规格           Paper towels
+使用文字通道             Frozen peas、Vanilla ice cream
+```
+
+条码以 `2` 开头，这是保留给店内使用的号段，不会与真实零售商品冲突。校验位按 EAN-13 规则计算，之后可以用来测试扫码。
+
+手写数据容易出错，例如使用店里没有的通道，而 TypeScript 只知道 `aisle` 是文本。因此用测试检查数据符合 schema、条码和记录编号不重复，并且每条记录都对应已知的店铺、商品和通道。
+
+### 5. 通过数据函数读取
+
+如果页面直接导入假数据，换成 API 时就要逐个修改页面。所以页面只调用数据函数：
+
+```text
+页面 → getProduct(barcode) → 假数据（以后换成 Express API）
+```
+
+```ts
+export async function getProduct(
+  barcode: string,
+): Promise<ProductWithLocation | null> {
+  const product = mockProducts.find((item) => item.barcode === barcode);
+
+  if (!product) {
+    return null;
+  }
+
+  return productWithLocationSchema.parse({
+    ...product,
+    currentLocation: findCurrentLocation(barcode),
+  });
+}
+```
+
+假数据可以立即返回，但函数仍然是 `async`，因为 API 请求需要等待。现在就返回 `Promise`，以后页面的调用方式不用改变。
+
+`findCurrentLocation` 找出这家店、这个条码的全部记录，返回时间最新的一条。函数有三种结果，页面需要分别处理：
+
+```text
+商品 + 当前位置    已有位置，直接显示
+商品 + null       认识这个商品，但还没有位置
+null             不认识这个条码
+```
+
+### 6. 验证并合并
+
+```bash
+npm --prefix web run check
+```
+
+```text
+lint        通过
+单元测试     30 个通过
+生产构建     通过
+浏览器测试   4 个通过
+```
+
+这证明数据符合定义，并且三种查询结果都正确。页面还没有使用这些数据，所以浏览器中看不到变化。
+
+提交后创建 Pull Request，`Quality` 检查通过后 squash merge 到 `main`，并删除分支：
+
+```bash
+git add .
+git commit -m "feat: add data contracts and sample data"
+git push -u origin feat/mock-data
+```
+
+### Step 03 完成状态
+
+```text
+✅ 位置字段已确定，设计文档已同步更新
+✅ 商品、店铺和位置记录有 Zod 定义
+✅ 虚构店铺有 20 个商品，覆盖主要情况
+✅ getProduct 能区分有位置、没有位置和未知条码
+✅ 本地检查通过
+✅ Pull Request 的 Quality 检查通过
+✅ 已 squash merge 到 main，分支已删除
+```

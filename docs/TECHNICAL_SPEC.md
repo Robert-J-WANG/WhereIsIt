@@ -48,7 +48,9 @@ page → TanStack Query → data function → invented data (later: Express API)
 - A barcode is stored as text, because it can start with zero.
 - Accepted barcodes have 8, 12 or 13 digits.
 - Location records belong to a store ID, although only one store is supported.
-- Updating a location adds a record. The newest record is the current location.
+- A product has one current location in a store. Updating it adds a record, and
+  the newest record for that store and barcode is the current location.
+- Aisle names are text and come from the store's aisle list.
 - Photos belong to a location record, not directly to a product.
 - The map marker is calculated from the location and is not stored.
 
