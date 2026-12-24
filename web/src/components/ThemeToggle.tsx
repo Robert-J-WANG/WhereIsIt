@@ -15,6 +15,7 @@ export function ThemeToggle() {
   const nextTheme = theme === "light" ? "dark" : "light";
   const title = `Switch to ${nextTheme} theme`;
 
+  // Change the page, save the choice, then update the icon.
   function toggleTheme() {
     applyTheme(nextTheme);
     persistTheme(nextTheme);

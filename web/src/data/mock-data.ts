@@ -1,5 +1,6 @@
 import type { LocationRecord, Product, Store } from "@/data/contracts";
 
+//————Store————
 // The store, products and locations are invented.
 // Barcodes start with 2, a range reserved for use inside a store,
 // so they do not belong to real retail products.
@@ -9,6 +10,7 @@ export const mockStore: Store = {
   aisles: ["1", "2", "3", "4", "5", "Freezer"],
 };
 
+//————Products————
 export const mockProducts: Product[] = [
   {
     barcode: "2000000000015",
@@ -152,6 +154,7 @@ export const mockProducts: Product[] = [
   },
 ];
 
+//————Location records————
 // Values shared by the first record of each product.
 const firstRecord = {
   storeId: mockStore.id,

@@ -30,6 +30,11 @@ changing anything.
 - Add a dependency only when the current Step needs it, and explain why first.
 - Handle loading, empty and common error states as part of each feature.
 - Test important behaviour and common failures, not implementation details.
+- Comment the purpose of a module, boundary cases and reasons that the code does
+  not show. Do not comment what is already clear.
+- Order code logically: types and constants, state, effects, handlers, output.
+- Divide longer files with `//————Name————` comments. Add numbers only when the
+  parts happen in order.
 
 ## 4. Collaboration
 
@@ -57,8 +62,8 @@ short-lived branch → code → local checks → learning note → commit
 
 - Add the note to `docs/steps.md` in the same Pull Request as the code.
 - Each section follows: problem → why this approach → key code → real result.
-- Write the note after the code works. Record only what really happened,
-  including useful mistakes and their fixes.
+- Write the note after the code works. Record only the final approach and real
+  results, not mistakes made along the way.
 - The final section may record the expected Pull Request checks and merge before
   the first push. Correct it if the real result differs.
 - Keep notes short. Refer to the RoostMap notes for template and CI topics, and

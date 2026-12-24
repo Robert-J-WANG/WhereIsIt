@@ -5,6 +5,7 @@ import { THEME_STORAGE_KEY } from '@/app/theme/theme';
 import { ThemeToggle } from '@/components/ThemeToggle';
 
 describe('ThemeToggle', () => {
+  // Start every test in the light theme, with no saved choice.
   beforeEach(() => {
     window.localStorage.clear();
     document.documentElement.classList.remove('dark');
@@ -17,6 +18,7 @@ describe('ThemeToggle', () => {
     const toggle = screen.getByTitle('Switch to dark theme');
     fireEvent.click(toggle);
 
+    // The page, the saved choice and the button must all change.
     expect(document.documentElement).toHaveClass('dark');
     expect(document.documentElement.style.colorScheme).toBe('dark');
     expect(window.localStorage.getItem(THEME_STORAGE_KEY)).toBe('dark');

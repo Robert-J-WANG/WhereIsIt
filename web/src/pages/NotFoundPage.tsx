@@ -3,6 +3,7 @@ import { Link } from "react-router";
 
 import { Button } from "@/components/ui/button";
 
+// Shown when the URL does not match any page.
 export function NotFoundPage() {
   useEffect(() => {
     document.title = "Page not found | WhereIsIt";

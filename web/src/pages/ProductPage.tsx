@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router";
 
 import { Button } from "@/components/ui/button";
 
+// Shows where one product goes. The barcode comes from the URL.
 export function ProductPage() {
   const { barcode } = useParams();
 

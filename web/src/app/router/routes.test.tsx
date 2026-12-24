@@ -7,6 +7,7 @@ import { RootLayout } from "@/app/RootLayout";
 import { routes } from "@/app/router/routes";
 import { RouteErrorPage } from "@/pages/RouteErrorPage";
 
+//————Helper————
 function renderRoute(pathname: string) {
   const router = createMemoryRouter(routes, {
     initialEntries: [pathname],
@@ -15,7 +16,9 @@ function renderRoute(pathname: string) {
   render(<RouterProvider router={router} />);
 }
 
+//————Tests————
 describe("application routes", () => {
+  //————1. Known pages————
   it("renders the scan page", async () => {
     renderRoute("/");
 
@@ -51,6 +54,7 @@ describe("application routes", () => {
     expect(screen.getByText("9400000000055")).toBeInTheDocument();
   });
 
+  //————2. Unknown page————
   it("renders the not-found page for an unknown route", async () => {
     renderRoute("/unknown-page");
 
@@ -62,11 +66,13 @@ describe("application routes", () => {
     ).toBeInTheDocument();
   });
 
+  //————3. Page that fails————
   it("renders the route error without exposing its message", async () => {
     function BrokenPage(): never {
       throw new Error("Expected test error");
     }
 
+    // Same structure as the real routes, but its page always fails.
     const router = createMemoryRouter(
       [
         {
@@ -86,6 +92,7 @@ describe("application routes", () => {
       },
     );
 
+    // React logs the expected error. Hide it to keep the test output clear.
     const consoleError = vi
       .spyOn(console, "error")
       .mockImplementation(() => undefined);

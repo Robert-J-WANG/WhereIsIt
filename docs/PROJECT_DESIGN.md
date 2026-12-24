@@ -64,6 +64,16 @@ following the choice.
 The layout is designed for phones. Wide screens show the same layout, centred at
 a limited width.
 
+### Visual style
+
+- Purple is used for the location card, main buttons and selected options.
+- Coral is used only for the marker on the store map.
+- The light theme has a pale purple background. The dark theme has a neutral dark
+  background with light purple.
+- Cards, buttons and photos share 8 px corners.
+- Main controls are at least 44 px high.
+- The aisle name is the largest text on the result page.
+
 ## 6. Offline use
 
 Saved locations and the map work without a signal. Changes made offline are
