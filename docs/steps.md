@@ -579,13 +579,13 @@ const sampleProducts = [
 ```
 
 ```tsx
-{
-  sampleProducts.map((product) => (
+<div className="grid gap-2">
+  {sampleProducts.map((product) => (
     <Button asChild key={product.barcode} variant="outline">
       <Link to={`/products/${product.barcode}`}>{product.name}</Link>
     </Button>
-  ));
-}
+  ))}
+</div>
 ```
 
 ### 5. 识别画面中的条码
@@ -841,6 +841,261 @@ git push -u origin feat/barcode-scan
 ✅ 摄像头可以识别条码，离开页面时关闭
 ✅ 摄像头不可用时有提示，仍可手动输入
 ✅ 在 iPhone Safari 上扫码成功
+✅ 本地检查通过
+✅ Pull Request 的 Quality 检查通过
+✅ 已 squash merge 到 main，分支已删除
+```
+
+---
+
+## Step 04 补充 · 增加首页和底部导航
+
+### 这一步做什么
+
+扫码功能已经可用，但一打开应用就会请求摄像头权限。第一次来的人还不知道应用的用途，很容易拒绝；只想手动输入的人也不需要摄像头。
+
+这一步增加首页，把扫码移到单独的页面，用户选择扫码后才打开摄像头。同时加入底部导航，让每个页面都能回到首页或开始扫码。
+
+```text
+/        首页：扫码卡片、手动输入、示例商品
+/scan    扫码页：进入后打开摄像头
+```
+
+```text
+web/src/pages/HomePage.tsx                 首页
+web/src/pages/ScanPage.tsx                 扫码页
+web/src/components/BarcodeScanner.tsx      启动提示和扫描框
+web/src/components/layout/BottomNav.tsx    底部导航
+```
+
+### 1. 创建分支并重命名页面
+
+原来的扫码页大部分内容属于首页，所以先重命名，再新建扫码页：
+
+```bash
+git switch -c feat/home-page
+git mv web/src/pages/ScanPage.tsx web/src/pages/HomePage.tsx
+git mv web/src/pages/ScanPage.test.tsx web/src/pages/HomePage.test.tsx
+```
+
+### 2. 完成首页
+
+首页保留手动输入和示例商品，摄像头换成一张打开扫码页的卡片。它的作用是打开另一个页面，所以使用 `Link`：
+
+```tsx
+const barWidths = [4, 2, 7, 2, 4, 8, 2, 5, 2, 8, 4, 2, 6, 2, 8, 3, 6, 2, 4, 8];
+```
+
+```tsx
+<Link className="grid gap-4 rounded-lg bg-primary ..." to="/scan">
+  <span aria-hidden="true" className="flex h-16 justify-center gap-1">
+    {barWidths.map((width, index) => (
+      <span className="bg-current" key={index} style={{ width }} />
+    ))}
+  </span>
+  <span className="flex items-center justify-center gap-2 font-medium">
+    Scan barcode
+    <ArrowRight aria-hidden="true" className="size-4" />
+  </span>
+</Link>
+```
+
+条码图案由一组宽度画出，只是装饰，所以用 `aria-hidden` 让屏幕阅读器跳过。
+
+补 0 只在手动输入时需要，因此直接写在 `handleSubmit` 的最后：
+
+```tsx
+const fullBarcode = result.data.length === 12 ? "0" + result.data : result.data;
+
+navigate(`/products/${fullBarcode}`);
+```
+
+### 3. 新建扫码页
+
+用户进入这一页就是已经选择扫码，所以直接打开摄像头，不再另外询问：
+
+```tsx
+export function ScanPage() {
+  const navigate = useNavigate();
+
+  const openProduct = useCallback(
+    (barcode: string) => {
+      navigate(`/products/${barcode}`);
+    },
+    [navigate],
+  );
+
+  return (
+    <div className="grid gap-4">
+      <h1>Scan a barcode</h1>
+      <BarcodeScanner onDetected={openProduct} />
+      <Button asChild variant="outline">
+        <Link to="/">Type the number instead</Link>
+      </Button>
+    </div>
+  );
+}
+```
+
+在 `web/src/app/router/routes.tsx` 中加入两个页面：
+
+```tsx
+{
+  index: true,
+  Component: HomePage,
+},
+{
+  path: "scan",
+  Component: ScanPage,
+},
+```
+
+结果页的 **Scan next** 直接链接到 `/scan`。这样只有第一件商品多点一次，连续扫码的速度不变：
+
+```text
+第一件    首页 → Scan barcode → 扫码 → 结果页
+之后每件  结果页 → Scan next → 扫码 → 结果页
+```
+
+### 4. 显示启动提示和扫描框
+
+摄像头启动需要时间，这时只有一块黑色区域，用户分不清是在启动还是出错。`BarcodeScanner` 用 `isReady` 区分两种状态，视频开始播放后才设为 `true`：
+
+```tsx
+const [isReady, setIsReady] = useState(false);
+```
+
+```tsx
+await videoRef.current.play();
+
+if (isActive) {
+  setIsReady(true);
+  timer = window.setInterval(scanFrame, 300);
+}
+```
+
+提示和扫描框用绝对定位叠在视频上。`<video>` 始终保留在页面上，因为启动时就需要通过 `videoRef` 使用它：
+
+```tsx
+const frameCorners = [
+  "top-0 left-0 rounded-tl-lg border-t-4 border-l-4",
+  "top-0 right-0 rounded-tr-lg border-t-4 border-r-4",
+  "bottom-0 left-0 rounded-bl-lg border-b-4 border-l-4",
+  "right-0 bottom-0 rounded-br-lg border-r-4 border-b-4",
+];
+```
+
+```tsx
+<div className="relative aspect-4/3 overflow-hidden rounded-lg bg-black text-white">
+  <video className="size-full object-cover" muted playsInline ref={videoRef} />
+
+  {isReady ? (
+    <div aria-hidden="true" className="absolute inset-x-10 inset-y-14">
+      {frameCorners.map((corner) => (
+        <span
+          className={`absolute size-8 border-white ${corner}`}
+          key={corner}
+        />
+      ))}
+      <span className="absolute inset-x-4 top-1/2 h-0.5 animate-pulse bg-white motion-reduce:animate-none" />
+    </div>
+  ) : (
+    <p className="absolute inset-0 grid place-content-center ...">
+      <Camera aria-hidden="true" className="size-8" />
+      Starting the camera…
+    </p>
+  )}
+</div>
+```
+
+扫描框只帮助用户对准，实际识别的是整个画面。用户在系统中开启“减弱动态效果”时，`motion-reduce` 会停止细线的闪烁。
+
+### 5. 加入底部导航
+
+使用者常常单手拿着手机，所以把导航放在拇指容易点到的底部：
+
+```tsx
+const navItems = [
+  { to: "/", label: "Home", Icon: House },
+  { to: "/scan", label: "Scan", Icon: ScanBarcode },
+];
+
+export function BottomNav() {
+  return (
+    <nav aria-label="Main" className="sticky bottom-0 z-10 flex ...">
+      {navItems.map(({ to, label, Icon }) => (
+        <NavLink
+          className="... aria-[current=page]:bg-secondary"
+          key={to}
+          to={to}
+        >
+          <Icon aria-hidden="true" className="size-5" />
+          {label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+```
+
+`NavLink` 会给当前页面的链接加上 `aria-current="page"`，样式直接根据它变化，不需要自己判断路径。
+
+导航放在 `AppShell` 中，所有页面都会显示：
+
+```tsx
+<main className="flex flex-1 flex-col p-4">{children}</main>
+
+<BottomNav />
+```
+
+### 6. 更新测试
+
+- `HomePage.test.tsx`：沿用原来的输入测试，并检查扫码卡片会打开扫码页。
+- `ScanPage.test.tsx`：用模拟的识别结果，检查扫码后打开对应的结果页。
+- `BarcodeScanner.test.tsx`：摄像头启动时显示提示。
+- `BottomNav.test.tsx`：从结果页回到首页，并标出当前页面。
+
+摄像头启动后要过 300 毫秒才第一次识别，所以扫码页的测试把等待时间从默认的 1 秒延长到 3 秒，避免在较慢的机器上失败：
+
+```tsx
+await screen.findByRole(
+  "heading",
+  { name: "Product location" },
+  { timeout: 3000 },
+);
+```
+
+### 7. 验证并合并
+
+```bash
+npm --prefix web run check
+```
+
+```text
+lint        通过
+单元测试     41 个通过
+生产构建     通过
+浏览器测试   4 个通过
+```
+
+在 iPhone 的 Safari 上查看，首页、扫码页和底部导航显示正常。
+
+提交后创建 Pull Request，`Quality` 检查通过后 squash merge 到 `main`，并删除分支：
+
+```bash
+git add .
+git commit -m "feat: add home page and bottom navigation"
+git push -u origin feat/home-page
+```
+
+### Step 04 补充完成状态
+
+```text
+✅ 首页说明用途，并提供三种入口
+✅ 用户选择扫码后才请求摄像头权限
+✅ 摄像头启动时有提示，打开后有扫描框
+✅ 所有页面都有底部导航
+✅ 在 iPhone Safari 上显示正常
 ✅ 本地检查通过
 ✅ Pull Request 的 Quality 检查通过
 ✅ 已 squash merge 到 main，分支已删除

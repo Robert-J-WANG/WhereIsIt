@@ -19,7 +19,7 @@ export function ProductPage() {
       </h1>
       <div className="mt-6 grid gap-2">
         <Button asChild className="h-11">
-          <Link to="/">Scan next</Link>
+          <Link to="/scan">Scan next</Link>
         </Button>
         <Button asChild className="h-11" variant="outline">
           <Link to={`/products/${barcode}/edit`}>Update location</Link>

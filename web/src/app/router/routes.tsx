@@ -6,6 +6,7 @@ import { NotFoundPage } from "@/pages/NotFoundPage";
 import { ProductPage } from "@/pages/ProductPage";
 import { RouteErrorPage } from "@/pages/RouteErrorPage";
 import { ScanPage } from "@/pages/ScanPage";
+import { HomePage } from "@/pages/HomePage";
 
 export const routes = [
   {
@@ -18,6 +19,10 @@ export const routes = [
         children: [
           {
             index: true,
+            Component: HomePage,
+          },
+          {
+            path: "scan",
             Component: ScanPage,
           },
           {
