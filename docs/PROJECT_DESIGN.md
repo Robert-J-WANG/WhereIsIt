@@ -18,13 +18,17 @@ Typing the barcode is the fallback when a scan fails.
 
 ## 3. Location
 
-| Part                | Values                                                |
-| ------------------- | ----------------------------------------------------- |
-| Aisle               | Aisle number                                          |
-| Side                | Left or right, seen when walking in from the entrance |
-| Bay                 | Bay number, starting from the entrance                |
-| Vertical position   | Top, middle or bottom                                 |
-| Horizontal position | Left, centre or right, seen when facing the shelf     |
+Each product has one regular location in the store.
+
+| Part                | Values                                                             |
+| ------------------- | ------------------------------------------------------------------ |
+| Aisle               | A name from the store's aisle list, such as `3` or `Freezer`       |
+| Side                | Left or right, seen when walking in from the entrance              |
+| Horizontal position | Left, centre or right part of the whole shelf, seen when facing it |
+| Vertical position   | Top, middle or bottom                                              |
+
+The location is deliberately approximate. It leads the user to the right part of
+a shelf, and the photos help them find the exact place.
 
 Users choose every part by tapping. Each update is stored as a new record with
 its user and time, so mistakes can be corrected.
@@ -46,7 +50,8 @@ without a product in hand.
 **Result page, in this order:**
 
 1. Location text.
-2. Store map with a marker calculated from the saved aisle, side and bay.
+2. Store map with a marker calculated from the saved aisle, side and horizontal
+   position.
 3. Up to three optional photos of the product with its neighbours, which help the
    next user recognise the area.
 
@@ -78,6 +83,7 @@ queued and sent when the app is open and online again.
 - Points, rankings, ratings and automatic indoor positioning are not planned.
 - User roles, more stores and customer access may be considered after the core
   flow works in one store.
+- Temporary promotional locations may be added later as a separate feature.
 
 ## 9. Demonstration data
 
