@@ -7,6 +7,7 @@ type AppShellProps = {
   children: ReactNode;
 };
 
+// Phone layout for every page. On a wide screen it stays a centred column.
 export function AppShell({ children }: AppShellProps) {
   return (
     <div className="min-h-dvh bg-muted text-foreground">

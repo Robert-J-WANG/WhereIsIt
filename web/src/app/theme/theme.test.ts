@@ -8,6 +8,7 @@ import {
 } from '@/app/theme/theme';
 
 describe('theme utilities', () => {
+  // Remove the theme and replacements left by the previous test.
   beforeEach(() => {
     window.localStorage.clear();
     document.documentElement.classList.remove('dark');
@@ -15,24 +16,28 @@ describe('theme utilities', () => {
     vi.unstubAllGlobals();
   });
 
+  //————1. Choose the first theme————
   it('restores a saved preference before consulting the system theme', () => {
     window.localStorage.setItem(THEME_STORAGE_KEY, 'dark');
     const matchMedia = vi.fn();
     vi.stubGlobal('matchMedia', matchMedia);
 
     expect(getInitialTheme()).toBe('dark');
+    // A saved choice wins, so the system theme is not read.
     expect(matchMedia).not.toHaveBeenCalled();
   });
 
   it('uses the system preference when no choice has been saved', () => {
     vi.stubGlobal(
       'matchMedia',
+      // The system asks for the dark theme.
       vi.fn().mockReturnValue({ matches: true }),
     );
 
     expect(getInitialTheme()).toBe('dark');
   });
 
+  //————2. Apply the theme————
   it('applies the initial theme to the document', () => {
     window.localStorage.setItem(THEME_STORAGE_KEY, 'dark');
 

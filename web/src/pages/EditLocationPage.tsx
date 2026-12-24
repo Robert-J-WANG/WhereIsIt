@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router";
 
 import { Button } from "@/components/ui/button";
 
+// Changes the location of one product. The barcode comes from the URL.
 export function EditLocationPage() {
   const { barcode } = useParams();
 

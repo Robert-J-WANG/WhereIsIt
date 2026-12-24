@@ -443,3 +443,405 @@ git push -u origin feat/mock-data
 ✅ Pull Request 的 Quality 检查通过
 ✅ 已 squash merge 到 main，分支已删除
 ```
+
+---
+
+## Step 04 · 实现扫码页
+
+### 这一步做什么
+
+数据函数已经可以按条码查找商品，但用户还没有办法输入条码。这一步确定应用的视觉风格，并完成扫码页的三种入口：摄像头扫码、手动输入和示例商品。
+
+三种入口最后都打开 `/products/条码`，结果页不需要知道条码是怎么来的。
+
+```text
+web/src/styles/index.css                颜色和圆角
+web/src/pages/ScanPage.tsx              扫码页
+web/src/components/BarcodeScanner.tsx   控制摄像头
+web/src/lib/detect-barcode.ts           识别画面中的条码
+web/vite.config.ts                      手机测试用的 HTTPS
+```
+
+### 1. 创建开发分支
+
+```bash
+git switch -c feat/barcode-scan
+```
+
+### 2. 确定视觉风格
+
+使用者站在货架前，需要一眼看到通道名称，所以结果页以一张紫色位置卡片为中心，其他内容保持简单。
+
+颜色集中定义在 `web/src/styles/index.css` 的变量中，组件只使用 `bg-primary` 这样的名称。以后调整颜色时，只改这一个文件：
+
+```css
+:root {
+  --background: #f5f3fc;
+  --foreground: #26215c;
+  --card: #ffffff;
+  --primary: #534ab7;
+  --primary-foreground: #ffffff;
+  --muted-foreground: #5f5a8c;
+  --border: #ddd8f3;
+  --radius: 0.5rem;
+  /* ... */
+}
+
+.dark {
+  --background: #121212;
+  --foreground: #f1f1f1;
+  --card: #1e1e1e;
+  --primary: #c9c3f7;
+  --primary-foreground: #1e1846;
+  --muted-foreground: #ababab;
+  --border: #333333;
+  /* ... */
+}
+```
+
+深色背景使用中性的深灰色，紫色只留给卡片和按钮，这样重点更明显。
+
+### 3. 手动输入条码
+
+条码可能破损或反光，所以必须有手动输入。`web/src/pages/ScanPage.tsx` 保存输入内容和错误提示：
+
+```tsx
+const navigate = useNavigate();
+const [barcode, setBarcode] = useState("");
+const [error, setError] = useState("");
+```
+
+提交时先去掉空格，再用数据层已有的 `barcodeSchema` 检查，页面和数据层只有一套规则：
+
+```tsx
+function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+  event.preventDefault();
+
+  const result = barcodeSchema.safeParse(barcode.replaceAll(" ", ""));
+
+  if (!result.success) {
+    setError("Enter 8, 12 or 13 digits.");
+    return;
+  }
+
+  openProduct(result.data);
+}
+```
+
+`openProduct` 是扫码和手动输入共用的出口：
+
+```tsx
+const openProduct = useCallback(
+  (value: string) => {
+    const fullBarcode = value.length === 12 ? "0" + value : value;
+
+    navigate(`/products/${fullBarcode}`);
+  },
+  [navigate],
+);
+```
+
+摄像头会把 12 位的 UPC 识别成前面带 0 的 13 位条码，所以手动输入 12 位时也补上 0，保证同一个商品只有一个编号。`useCallback` 的作用在第 6 节说明。
+
+输入框放在 `<form>` 中，点击按钮和按回车都能提交：
+
+```tsx
+<form onSubmit={handleSubmit}>
+  <label htmlFor="barcode">Barcode will not scan?</label>
+  <input
+    className="h-11 text-base ..."
+    id="barcode"
+    inputMode="numeric"
+    onChange={(event) => {
+      setBarcode(event.target.value);
+      setError("");
+    }}
+    value={barcode}
+  />
+  <Button type="submit">Find</Button>
+  {error && <p className="text-destructive ...">{error}</p>}
+</form>
+```
+
+- `inputMode="numeric"` 打开数字键盘。不用 `type="number"`，因为条码是文本，开头的 0 不能丢失。
+- `text-base` 是 16px。更小的字会让 iPhone 在点击输入框时自动放大页面。
+
+### 4. 加入示例商品
+
+没有商品在手的访客可以点击示例。三个商品分别对应搬过位置、文字通道和没有位置：
+
+```tsx
+const sampleProducts = [
+  { name: "Tomato paste", barcode: "2000000000077" },
+  { name: "Vanilla ice cream", barcode: "2000000000190" },
+  { name: "Lemon tea", barcode: "2000000000206" },
+];
+```
+
+```tsx
+{
+  sampleProducts.map((product) => (
+    <Button asChild key={product.barcode} variant="outline">
+      <Link to={`/products/${product.barcode}`}>{product.name}</Link>
+    </Button>
+  ));
+}
+```
+
+### 5. 识别画面中的条码
+
+浏览器有原生的条码识别 API，但 iPhone 默认没有开启。`barcode-detector` 使用同样的 API，识别功能由 WebAssembly 完成，因此 iPhone 也能使用：
+
+```bash
+npm --prefix web install barcode-detector
+```
+
+`web/src/lib/detect-barcode.ts` 识别视频的当前画面，没有找到时返回 `null`：
+
+```ts
+import { BarcodeDetector } from "barcode-detector/ponyfill";
+
+const detector = new BarcodeDetector({ formats: ["ean_13", "ean_8"] });
+
+export async function detectBarcode(
+  video: HTMLVideoElement,
+): Promise<string | null> {
+  const barcodes = await detector.detect(video);
+
+  return barcodes[0]?.rawValue ?? null;
+}
+```
+
+`formats` 只包含零售商品使用的格式。识别引擎在第一次使用时从公共 CDN 下载，因此目前需要网络；实现离线功能时再改为由应用自己提供。
+
+### 6. 控制摄像头
+
+`web/src/components/BarcodeScanner.tsx` 只负责摄像头，识别成功后通过 `onDetected` 把条码交给页面：
+
+```text
+打开摄像头 → 每 300 毫秒识别一次画面 → 找到条码 → 关闭摄像头 → 打开结果页
+```
+
+整个过程写在一个 `useEffect` 中，由四个函数组成：
+
+```tsx
+export function BarcodeScanner({ onDetected }: BarcodeScannerProps) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [hasError, setHasError] = useState(false);
+
+  useEffect(() => {
+    let isActive = true;
+    let stream: MediaStream | null = null;
+    let timer: number | undefined;
+
+    async function startCamera() { ... }
+    async function scanFrame() { ... }
+    function showError() { ... }
+    function stopCamera() { ... }
+
+    startCamera();
+
+    return stopCamera;
+  }, [onDetected]);
+
+  // ...
+}
+```
+
+**打开摄像头**：优先使用后置摄像头，把画面交给 `<video>` 播放，然后开始定时识别：
+
+```tsx
+async function startCamera() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: "environment" },
+    });
+
+    if (!isActive || !videoRef.current) {
+      stopCamera();
+      return;
+    }
+
+    videoRef.current.srcObject = stream;
+    await videoRef.current.play();
+
+    if (isActive) {
+      timer = window.setInterval(scanFrame, 300);
+    }
+  } catch {
+    showError();
+  }
+}
+```
+
+请求授权和播放视频都需要等待，用户可能在等待时离开。`isActive` 记录扫码是否仍在进行，每次等待之后都先检查它，避免离开后才打开摄像头或创建定时器。
+
+**识别画面**：找到条码后先关闭摄像头，再通知页面：
+
+```tsx
+async function scanFrame() {
+  if (!videoRef.current) {
+    return;
+  }
+
+  try {
+    const barcode = await detectBarcode(videoRef.current);
+
+    if (barcode && isActive) {
+      stopCamera();
+      onDetected(barcode);
+    }
+  } catch {
+    showError();
+  }
+}
+```
+
+**出错和关闭**：摄像头不会自己关闭，所以扫码成功、出错和离开页面时都调用 `stopCamera`：
+
+```tsx
+function showError() {
+  if (isActive) {
+    stopCamera();
+    setHasError(true);
+  }
+}
+
+function stopCamera() {
+  isActive = false;
+  window.clearInterval(timer);
+  stream?.getTracks().forEach((track) => track.stop());
+}
+```
+
+**显示画面**：用户拒绝授权或设备没有摄像头时，显示提示代替视频，手动输入和示例仍然可以使用：
+
+```tsx
+if (hasError) {
+  return <p className="...">The camera is not available. ...</p>;
+}
+
+return <video className="..." muted playsInline ref={videoRef} />;
+```
+
+`playsInline` 让视频留在页面中，否则 iPhone 会全屏播放。
+
+最后在扫码页使用它：
+
+```tsx
+<BarcodeScanner onDetected={openProduct} />
+```
+
+`useEffect` 依赖 `onDetected`。如果每次渲染都传入新函数，用户每输入一个数字，摄像头就会重启一次，所以 `openProduct` 使用 `useCallback` 保持不变。
+
+### 7. 在真实手机上测试
+
+手机通过局域网地址访问电脑，而浏览器只在 HTTPS 下允许网页使用摄像头。Vite 官方插件可以生成本地测试证书：
+
+```bash
+npm --prefix web install --save-dev @vitejs/plugin-basic-ssl
+```
+
+在 `web/vite.config.ts` 中，只有 `phone` 模式启用它，平时的开发和自动测试不受影响：
+
+```ts
+import basicSsl from "@vitejs/plugin-basic-ssl";
+
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), tailwindcss(), mode === "phone" && basicSsl()],
+  // ...
+}));
+```
+
+在 `web/package.json` 中加入启动命令，`--host` 允许同一 Wi-Fi 下的手机访问：
+
+```json
+"dev:phone": "vite --mode phone --host",
+```
+
+```bash
+npm --prefix web run dev:phone
+```
+
+在手机上打开终端显示的 `Network` 地址，确认证书提示并允许使用摄像头。
+
+在 iPhone 的 Safari 上，可以识别真实商品的条码，点击 **Scan next** 后可以继续扫下一件。
+
+### 8. 编写测试
+
+`ScanPage.test.tsx` 检查手动输入、补 0、错误提示和示例商品：
+
+```tsx
+it("adds the leading zero to a 12-digit barcode", async () => {
+  const router = renderScanPage();
+
+  submitBarcode("036000291452");
+
+  await screen.findByRole("heading", { name: "Product location" });
+  expect(router.state.location.pathname).toBe("/products/0036000291452");
+});
+```
+
+自动测试环境没有摄像头，所以 `BarcodeScanner.test.tsx` 用固定的结果代替摄像头和识别函数：
+
+```tsx
+const getUserMedia = vi.fn();
+const stopTrack = vi.fn();
+
+vi.mock("@/lib/detect-barcode", () => ({
+  detectBarcode: async () => "2000000000077",
+}));
+```
+
+```tsx
+it("reports the barcode and stops the camera", async () => {
+  getUserMedia.mockResolvedValue({ getTracks: () => [{ stop: stopTrack }] });
+  const onDetected = vi.fn();
+
+  render(<BarcodeScanner onDetected={onDetected} />);
+
+  await waitFor(() => {
+    expect(onDetected).toHaveBeenCalledWith("2000000000077");
+  });
+  expect(stopTrack).toHaveBeenCalled();
+});
+```
+
+另一个测试让 `getUserMedia` 失败，确认页面显示提示。真实的识别效果由手机测试确认。
+
+### 9. 验证并合并
+
+```bash
+npm --prefix web run check
+```
+
+```text
+lint        通过
+单元测试     36 个通过
+生产构建     通过
+浏览器测试   4 个通过
+```
+
+结果页目前只显示条码，商品和位置由下一步加入。
+
+提交后创建 Pull Request，`Quality` 检查通过后 squash merge 到 `main`，并删除分支：
+
+```bash
+git add .
+git commit -m "feat: add barcode scanning"
+git push -u origin feat/barcode-scan
+```
+
+### Step 04 完成状态
+
+```text
+✅ 浅色和深色主题的视觉风格已确定
+✅ 可以手动输入条码，格式错误时有提示
+✅ 可以打开示例商品
+✅ 摄像头可以识别条码，离开页面时关闭
+✅ 摄像头不可用时有提示，仍可手动输入
+✅ 在 iPhone Safari 上扫码成功
+✅ 本地检查通过
+✅ Pull Request 的 Quality 检查通过
+✅ 已 squash merge 到 main，分支已删除
+```

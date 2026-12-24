@@ -26,6 +26,18 @@ npm ci
 npm run dev
 ```
 
+### Test on a phone
+
+Phones only allow camera access over HTTPS. Connect the phone and the computer
+to the same Wi-Fi network, then run this in `web/`:
+
+```bash
+npm run dev:phone
+```
+
+Open the `Network` address on the phone. The browser shows a warning because the
+certificate is created locally for testing.
+
 ## Quality checks
 
 The browser tests need Chromium, which is installed once:

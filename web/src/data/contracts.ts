@@ -1,8 +1,10 @@
 import { z } from "zod";
 
+//————Barcode————
 // Barcodes are text because they can start with zero.
 export const barcodeSchema = z.string().regex(/^(\d{8}|\d{12,13})$/);
 
+//————Store————
 // Aisles are listed from left to right as they appear on the store map.
 export const storeSchema = z.object({
   id: z.string().min(1),
@@ -12,6 +14,7 @@ export const storeSchema = z.object({
 
 export type Store = z.infer<typeof storeSchema>;
 
+//————Product————
 export const productSchema = z.object({
   barcode: barcodeSchema,
   name: z.string().min(1),
@@ -22,6 +25,7 @@ export const productSchema = z.object({
 
 export type Product = z.infer<typeof productSchema>;
 
+//————Location————
 // Side is seen when walking in from the entrance.
 // Horizontal is the part of the whole shelf, seen when facing it.
 export const locationSchema = z.object({
@@ -33,6 +37,7 @@ export const locationSchema = z.object({
 
 export type Location = z.infer<typeof locationSchema>;
 
+//————Location record————
 // Each update adds a record, so earlier locations are kept.
 export const locationRecordSchema = z.object({
   id: z.string().min(1),
@@ -46,6 +51,7 @@ export const locationRecordSchema = z.object({
 
 export type LocationRecord = z.infer<typeof locationRecordSchema>;
 
+//————Product with its current location————
 // currentLocation is null when nobody has added a location yet.
 export const productWithLocationSchema = productSchema.extend({
   currentLocation: locationRecordSchema.nullable(),

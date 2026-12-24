@@ -2,6 +2,7 @@ import { useEffect } from "react";
 
 import { Button } from "@/components/ui/button";
 
+// Shown when a page fails. Error details stay hidden from the user.
 export function RouteErrorPage() {
   useEffect(() => {
     document.title = "Application error | WhereIsIt";
@@ -18,6 +19,7 @@ export function RouteErrorPage() {
       <p className="mt-4 text-lg text-muted-foreground">
         The application could not display this route.
       </p>
+      {/* A full reload clears the failed state. */}
       <Button className="mt-8" onClick={() => window.location.assign("/")}>
         Return home
       </Button>

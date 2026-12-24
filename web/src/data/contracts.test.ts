@@ -6,6 +6,7 @@ import {
   locationSchema,
 } from "@/data/contracts";
 
+//————Shared test data————
 const location = {
   aisle: "5",
   side: "left",
@@ -13,7 +14,9 @@ const location = {
   vertical: "middle",
 };
 
+//————Barcode————
 describe("barcodeSchema", () => {
+  // 8, 12 and 13 digits, including one that starts with zero.
   it.each(["12345678", "012345678905", "9400000000055"])(
     "accepts %s",
     (barcode) => {
@@ -21,6 +24,7 @@ describe("barcodeSchema", () => {
     },
   );
 
+  // Empty, 7, 11 and 14 digits, and letters.
   it.each(["", "1234567", "12345678901", "94000000000551", "94000000000AB"])(
     "rejects '%s'",
     (barcode) => {
@@ -29,6 +33,7 @@ describe("barcodeSchema", () => {
   );
 });
 
+//————Location————
 describe("locationSchema", () => {
   it.each(["5", "Freezer"])("accepts the aisle name %s", (aisle) => {
     expect(locationSchema.safeParse({ ...location, aisle }).success).toBe(true);
@@ -41,6 +46,7 @@ describe("locationSchema", () => {
   });
 });
 
+//————Location record————
 describe("locationRecordSchema", () => {
   const record = {
     id: "record-1",
@@ -52,6 +58,7 @@ describe("locationRecordSchema", () => {
     updatedAt: "2026-12-20T09:30:00Z",
   };
 
+  // Three photos is the limit.
   it("accepts a record with three photos", () => {
     expect(locationRecordSchema.parse(record)).toEqual(record);
   });

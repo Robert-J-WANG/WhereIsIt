@@ -13,6 +13,7 @@ export const routes = [
     Component: RootLayout,
     children: [
       {
+        // Page errors are shown inside the layout, so the header stays visible.
         ErrorBoundary: RouteErrorPage,
         children: [
           {
