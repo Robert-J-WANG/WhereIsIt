@@ -1,10 +1,12 @@
 import { expect, test } from "@playwright/test";
 
-//————Scan page————
-test("loads the scan page", async ({ page }) => {
+//————Home and scan pages————
+test("opens the scan page from the home page", async ({ page }) => {
   await page.goto("/");
-
   await expect(page).toHaveTitle("WhereIsIt");
+
+  await page.getByRole("link", { name: "Scan barcode" }).click();
+  await expect(page).toHaveURL(/\/scan$/);
   await expect(
     page.getByRole("heading", { level: 1, name: "Scan a barcode" }),
   ).toBeVisible();
@@ -22,7 +24,7 @@ test("moves between the product, edit and scan pages", async ({ page }) => {
   await page.getByRole("link", { name: "Cancel" }).click();
   await expect(page).toHaveURL(/\/products\/9400000000055$/);
 
-  // 3. Back to the scan page.
+  // 3. Straight to the scan page for the next product.
   await page.getByRole("link", { name: "Scan next" }).click();
   await expect(
     page.getByRole("heading", { level: 1, name: "Scan a barcode" }),

@@ -19,8 +19,19 @@ function renderRoute(pathname: string) {
 //————Tests————
 describe("application routes", () => {
   //————1. Known pages————
-  it("renders the scan page", async () => {
+  it("renders the home page", async () => {
     renderRoute("/");
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Where does it go?",
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it("renders the scan page", async () => {
+    renderRoute("/scan");
 
     expect(
       await screen.findByRole("heading", {

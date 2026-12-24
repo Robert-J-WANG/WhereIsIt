@@ -44,8 +44,11 @@ its user and time, so mistakes can be corrected.
 
 ## 5. Pages
 
-**Scan page:** camera scanning, typed entry and sample barcodes for visitors
-without a product in hand.
+**Home page:** a large button that opens the scan page, typed entry, and sample
+barcodes for visitors without a product in hand.
+
+**Scan page:** the camera opens only here, after the user chooses to scan. "Scan
+next" on the result page returns straight to it.
 
 **Result page, in this order:**
 
@@ -60,6 +63,8 @@ include people.
 
 **Add or update page:** tap selection of the location, with the map marker
 following the choice.
+
+A bottom navigation bar with Home and Scan is shown on every page.
 
 The layout is designed for phones. Wide screens show the same layout, centred at
 a limited width.

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { BottomNav } from "@/components/layout/BottomNav";
 
 type AppShellProps = {
   children: ReactNode;
@@ -20,6 +21,7 @@ export function AppShell({ children }: AppShellProps) {
         </header>
 
         <main className="flex flex-1 flex-col p-4">{children}</main>
+        <BottomNav />
       </div>
     </div>
   );

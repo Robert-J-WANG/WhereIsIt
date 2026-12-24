@@ -23,6 +23,15 @@ beforeEach(() => {
 
 //————Tests————
 describe("BarcodeScanner", () => {
+  it("shows a message while the camera is starting", () => {
+    // The request stays open, as it does while the user decides.
+    getUserMedia.mockReturnValue(new Promise(() => undefined));
+
+    render(<BarcodeScanner onDetected={vi.fn()} />);
+
+    expect(screen.getByText("Starting the camera…")).toBeInTheDocument();
+  });
+
   it("reports the barcode and stops the camera", async () => {
     getUserMedia.mockResolvedValue({ getTracks: () => [{ stop: stopTrack }] });
     const onDetected = vi.fn();
