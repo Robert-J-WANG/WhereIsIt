@@ -1,10 +1,11 @@
 import type { RouteObject } from "react-router";
 
 import { RootLayout } from "@/app/RootLayout";
-import { HomePage } from "@/pages/HomePage";
+import { EditLocationPage } from "@/pages/EditLocationPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
+import { ProductPage } from "@/pages/ProductPage";
 import { RouteErrorPage } from "@/pages/RouteErrorPage";
-import { SecondaryPage } from "@/pages/SecondaryPage";
+import { ScanPage } from "@/pages/ScanPage";
 
 export const routes = [
   {
@@ -16,11 +17,15 @@ export const routes = [
         children: [
           {
             index: true,
-            Component: HomePage,
+            Component: ScanPage,
           },
           {
-            path: "secondary",
-            Component: SecondaryPage,
+            path: "products/:barcode",
+            Component: ProductPage,
+          },
+          {
+            path: "products/:barcode/edit",
+            Component: EditLocationPage,
           },
           {
             path: "*",

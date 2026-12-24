@@ -16,26 +16,39 @@ function renderRoute(pathname: string) {
 }
 
 describe("application routes", () => {
-  it("renders the home route", async () => {
+  it("renders the scan page", async () => {
     renderRoute("/");
 
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: "Application template",
+        name: "Scan a barcode",
       }),
     ).toBeInTheDocument();
   });
 
-  it("renders the secondary route", async () => {
-    renderRoute("/secondary");
+  it("renders the product page with the barcode from the URL", async () => {
+    renderRoute("/products/9400000000055");
 
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: "Secondary route",
+        name: "Product location",
       }),
     ).toBeInTheDocument();
+    expect(screen.getByText("9400000000055")).toBeInTheDocument();
+  });
+
+  it("renders the edit page with the barcode from the URL", async () => {
+    renderRoute("/products/9400000000055/edit");
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Update location",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("9400000000055")).toBeInTheDocument();
   });
 
   it("renders the not-found page for an unknown route", async () => {
