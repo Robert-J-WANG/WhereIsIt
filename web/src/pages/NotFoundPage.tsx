@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 
 export function NotFoundPage() {
   useEffect(() => {
-    document.title = "Page not found | Application Template";
+    document.title = "Page not found | WhereIsIt";
   }, []);
 
   return (

@@ -143,7 +143,17 @@ git commit -m "chore: set up project foundation"
 git push -u origin chore/project-foundation
 ```
 
-Pull Request 的 `Quality` 检查在 GitHub 的环境中重复同样的安装和检查。通过后 squash merge 到 `main`，并删除分支。
+Pull Request 的 `Quality` 检查在 GitHub 的环境中重复同样的安装和检查。通过后合并到 `main`，并删除分支。
+
+项目统一使用 squash merge：每个 Pull Request 在 `main` 上只留下一个提交，历史按 Step 排列，更容易查看。GitHub 默认提供三种合并方式，因此在仓库的 **Settings → General → Pull Requests** 中只保留一种：
+
+```text
+Allow merge commits     关闭
+Allow squash merging    开启，默认提交信息使用 Pull Request 标题
+Allow rebase merging    关闭
+```
+
+这样合并时只会出现 **Squash and merge**，不需要每次手动选择。
 
 ### Step 01 完成状态
 
@@ -152,6 +162,129 @@ Pull Request 的 `Quality` 检查在 GitHub 的环境中重复同样的安装和
 ✅ 依赖没有已知漏洞
 ✅ Azure 部署任务和配置已移除
 ✅ 产品设计、技术规格和协作规则已写入仓库
+✅ 本地检查通过
+✅ Pull Request 的 Quality 检查通过
+✅ 已合并到 main，分支已删除
+✅ 仓库只允许 squash merge
+```
+
+---
+
+## Step 02 · 建立手机外壳和路由
+
+### 这一步做什么
+
+项目基础已经完成，但页面仍是模板的占位内容，布局也是为宽屏设计的。WhereIsIt 的使用者拿着手机站在货架前，只做一件事：查找或更新商品位置。
+
+这一步把模板界面换成手机外壳，并确定扫码、结果和编辑三个页面的路由。页面暂时只有标题、条码和跳转按钮，具体功能由后面的 Step 加入。
+
+### 1. 创建开发分支
+
+```bash
+git switch -c feat/app-shell
+```
+
+### 2. 把宽屏外壳改为手机外壳
+
+模板外壳最宽 72rem，带有导航和页脚。这里不需要它们：扫码页就是首页，其他页面都从它开始，点击标题就能返回。
+
+产品只为手机设计，因此宽屏不做另一套布局，而是把同一个布局居中，并限制在 28rem（448px）：
+
+```tsx
+<div className="min-h-dvh bg-muted text-foreground">
+  <div className="mx-auto flex min-h-dvh w-full max-w-(--app-max-width) flex-col bg-background sm:border-x">
+    <header className="sticky top-0 z-10 ...">...</header>
+    <main className="flex flex-1 flex-col p-4">{children}</main>
+  </div>
+</div>
+```
+
+`w-full` 让应用在手机上占满屏幕，`max-w` 只在宽屏上起作用。标题栏使用 `sticky` 固定在顶部，因为结果页以后会有地图和照片，向下滚动后仍要能一键返回扫码。
+
+高度使用 `100dvh` 而不是 `100vh`。手机浏览器的地址栏会伸缩，`100vh` 按地址栏收起时计算，会让页面多出一段滚动；`100dvh` 跟随实际可见的高度。
+
+在浏览器的 iPhone 16 尺寸（393 × 852）和宽屏下查看，手机上占满宽度，宽屏上居中显示。
+
+### 3. 用条码确定路由
+
+核心流程是「扫码 → 看位置 → 需要时更新」，对应三个页面：
+
+```text
+/                        → ScanPage
+/products/:barcode       → ProductPage
+/products/:barcode/edit  → EditLocationPage
+*                        → NotFoundPage
+```
+
+条码放在 URL 中，而不是只保存在组件状态里。这样刷新页面不会丢失当前商品，链接也可以直接分享。页面用 `useParams` 读取条码：
+
+```tsx
+const { barcode } = useParams();
+```
+
+按钮高度统一为 44px（`h-11`），方便手指点击。模板的 `HomePage` 和 `SecondaryPage` 不再使用，因此删除。
+
+### 4. 更新测试
+
+旧测试检查的是已删除的页面。新的单元测试验证三个页面都能显示，并且条码来自 URL；浏览器测试验证用户能在结果页、编辑页和扫码页之间移动。
+
+浏览器测试也从桌面尺寸改为手机尺寸：
+
+```ts
+...devices["Pixel 7"],
+```
+
+它仍然使用 Chromium，只模拟手机的屏幕和触摸，不能代替真实 iPhone 上的测试。
+
+第一次运行检查时，浏览器测试没有启动：
+
+```text
+Error: Found another Vite dev process for this project at http://localhost:5173/
+```
+
+当时开发服务器正在运行，Playwright 本应直接使用它。问题在于两边的地址不同：开发服务器只监听 `localhost` 对应的 IPv6 地址 `::1`，Playwright 检查的却是 IPv4 地址 `127.0.0.1`。它找不到服务器，就尝试启动第二个，被 Vite 拒绝。
+
+因此让 Playwright 也使用 `localhost`：
+
+```ts
+const localBaseURL = "http://localhost:5173";
+// ...
+command: "npm run dev",
+```
+
+没有使用报错中建议的 `--bypass-lock`，因为它只跳过检查，不解决地址不一致的问题。
+
+### 5. 验证并合并
+
+```bash
+npm --prefix web run check
+```
+
+```text
+lint        通过
+单元测试     9 个通过
+生产构建     通过
+浏览器测试   4 个通过
+```
+
+这证明页面、路由和跳转可以正常工作。条码目前只是显示出来，还没有检查格式，也没有对应的商品数据。
+
+提交后创建 Pull Request，`Quality` 检查通过后 squash merge 到 `main`，并删除分支：
+
+```bash
+git add .
+git commit -m "feat: add phone app shell and routes"
+git push -u origin feat/app-shell
+```
+
+### Step 02 完成状态
+
+```text
+✅ 手机上占满宽度，宽屏上居中并限制宽度
+✅ 扫码、结果和编辑页面的路由可用
+✅ 条码从 URL 读取，刷新后仍然保留
+✅ 模板页面和名称已移除
+✅ 浏览器测试使用手机尺寸
 ✅ 本地检查通过
 ✅ Pull Request 的 Quality 检查通过
 ✅ 已 squash merge 到 main，分支已删除
